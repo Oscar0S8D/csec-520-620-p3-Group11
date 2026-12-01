@@ -18,7 +18,7 @@ help:
 	@echo "make clean      - remove generated results"
 
 setup:
-	python3 -m venv $(VENV)
+	$(if $(filter Windows_NT,$(OS)),python,python3) -m venv $(VENV)
 	$(PY) -m pip install --upgrade pip
 	$(PY) -m pip install -r requirements.txt
 
@@ -30,7 +30,7 @@ test:
 	$(PY) -m pytest -q
 
 lint:
-	$(PY) -m py_compile src/*.py tests/*.py
+	$(PY) -m py_compile $(wildcard src/*.py tests/*.py)
 
 clean:
 	rm -f results/*.png results/*.json results/*.pt results/*

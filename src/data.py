@@ -1,4 +1,4 @@
-"""Chronological 70/15/15 data loading and controlled feature-set selection."""
+"""Load the provided fraud CSVs with chronological training, validation, and test splits."""
 from __future__ import annotations
 import numpy as np
 import pandas as pd
@@ -8,24 +8,50 @@ STATIC_COLS = [
     "amount",
     "transaction_hour",
     "merchant_category",
-    "foreign_transaction",
-    "location_mismatch",
     "cardholder_age",
 ]
 
 HISTORY_COLS = [
-    "device_trust_score",
     "velocity_last_24h",
 ]
 
 
 def load_data(cfg: dict, feature_set: str | None = None) -> dict:
     data_cfg = cfg["data"]
-    df = pd.read_csv(data_cfg["csv_path"])
+    train_df = pd.read_csv(
+        data_cfg["train_path"],
+        dtype={"cc_num": "string"},
+        parse_dates=["trans_date_trans_time", "dob"],
+    )
+    test_df = pd.read_csv(
+        data_cfg["test_path"],
+        dtype={"cc_num": "string"},
+        parse_dates=["trans_date_trans_time", "dob"],
+    )
+
+    train_df["_split"] = "development"
+    test_df["_split"] = "test"
+    df = pd.concat([train_df, test_df], ignore_index=True)
+    df = df.sort_values("trans_date_trans_time", kind="stable").reset_index(drop=True)
     target_col = data_cfg["target"]
 
-    if "transaction_id" in df.columns:
-        df = df.sort_values("transaction_id").reset_index(drop=True)
+    df["amount"] = df["amt"]
+    df["transaction_hour"] = df["trans_date_trans_time"].dt.hour
+    df["merchant_category"] = df["category"]
+    df["cardholder_age"] = (
+        (df["trans_date_trans_time"] - df["dob"]).dt.days / 365.25
+    )
+
+    # Count earlier transactions on this card within the preceding 24 hours.
+    velocity = np.zeros(len(df), dtype=np.int32)
+    times = df["trans_date_trans_time"].to_numpy()
+    for positions in df.groupby("cc_num", sort=False).indices.values():
+        card_times = times[positions]
+        window_starts = np.searchsorted(
+            card_times, card_times - np.timedelta64(24, "h"), side="left"
+        )
+        velocity[positions] = np.arange(len(positions)) - window_starts
+    df["velocity_last_24h"] = velocity
 
     y = df[target_col].values.astype(np.int64)
 
@@ -41,10 +67,13 @@ def load_data(cfg: dict, feature_set: str | None = None) -> dict:
     X_df = pd.get_dummies(X_df, drop_first=True, dtype=float)
     X = X_df.values
 
-    # Chronological 70% Train / 15% Val / 15% Test split (no shuffling)
-    n = len(df)
-    train_end = int(n * data_cfg.get("train_ratio", 0.70))
-    val_end = int(n * (data_cfg.get("train_ratio", 0.70) + data_cfg.get("val_ratio", 0.15)))
+      # First 85% of fraudTrain: training; remaining 15%: validation.
+    # The later fraudTest file is reserved entirely for testing.
+    train_end = int(len(train_df) * data_cfg["train_ratio"])
+    val_end = len(train_df)
+
+    assert (df["_split"].iloc[:val_end] == "development").all()
+    assert (df["_split"].iloc[val_end:] == "test").all()
 
     X_tr, y_tr = X[:train_end], y[:train_end]
     X_va, y_va = X[train_end:val_end], y[train_end:val_end]

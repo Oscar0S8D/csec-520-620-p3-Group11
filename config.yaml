@@ -2,9 +2,10 @@ seed: 42
 
 data:
   source: csv
-  csv_path: data/credit_card_fraud_10k.csv
+  train_path: data/fraudTrain.csv
+  test_path: data/fraudTest.csv
   target: is_fraud
-  train_ratio: 0.70         # 70% Train / 15% Val / 15% Test (chronological)
+  train_ratio: 0.85
   val_ratio: 0.15
 
 model:
@@ -12,7 +13,6 @@ model:
   rule_thresholds:
     amount: 500.0
     velocity_last_24h: 4
-    device_trust_score: 30
 
   # Baseline 2: Logistic Regression
   logreg_c: 1.0

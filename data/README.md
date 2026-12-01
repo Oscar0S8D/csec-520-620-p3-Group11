@@ -1,19 +1,32 @@
 # Data
 
-**Do not commit datasets to Git.** They are large, may be license-restricted, and bloat history.
+This project uses the **Credit Card Transactions Fraud Detection Dataset** by
+Kartik Shenoy on Kaggle: https://www.kaggle.com/datasets/kartik2112/fraud-detection
+Accessed November 30, 2026. The transactions were generated with Sparkov;
+they are simulated, not real bank transactions.
 
-Instead:
+## Obtain the files
 
-1. Document exactly where the data comes from (name, version, URL, date accessed).
-2. Provide a script or one-liner to download it into this folder.
-3. Reference the file(s) via `config.yaml` (`data.source: csv`, `data.csv_path: data/your_file.csv`).
+1. Open the Kaggle link above and download the dataset.
+2. Extract `fraudTrain.csv` and `fraudTest.csv`.
+3. Place both files in this `data/` directory with those exact names.
+4. From the repository root, run `make setup` and then `make reproduce`.
 
-## This project's dataset
+Do not commit the CSV files to Git. `config.yaml` points to them using
+`data.train_path` and `data.test_path`.
 
-- **Name / source:** _e.g., CIC-IoT2023 — https://www.unb.ca/cic/datasets/iotdataset-2023.html_
-- **Download:** _command or steps_
-- **Target column:** _e.g., `label`_
-- **Notes:** _class balance, preprocessing, known label issues_
+## Dataset and split
 
-The template ships with a **synthetic** dataset (`data.source: synthetic`) so `make reproduce`
-runs before you wire up real data.
+- `fraudTrain.csv`: 1,296,675 transactions, including 7,506 labeled fraud.
+  The first 85% in time order is used for training; the last 15% is validation.
+- `fraudTest.csv`: 555,719 later transactions, including 2,145 labeled fraud.
+  This file is used for test evaluation.
+- Target: `is_fraud` (`1` means fraud; `0` means legitimate).
+
+The loader creates transaction amount, hour, merchant category, cardholder age,
+and a count of earlier transactions on the same card within the previous
+24 hours. Card numbers are used to calculate history, not as model features.
+Scaling is fitted on the training split only.
+
+Because these are simulated transactions, results do not establish performance
+on real banking data.
