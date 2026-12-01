@@ -32,10 +32,25 @@ experiments:
     type: rule
     feature_set: all
     use_class_weights: false
+  
+  - name: baseline1_rule_static
+    type: rule
+    feature_set: static
+    use_class_weights: false
 
   - name: baseline2_logreg_all_weighted
     type: logreg
     feature_set: all
+    use_class_weights: true
+
+  - name: baseline2_logreg_unweighted
+    type: logreg
+    feature_set: all
+    use_class_weights: false
+
+  - name: baseline2_logreg_static
+    type: logreg
+    feature_set: static
     use_class_weights: true
 
   - name: primary_gbdt_static_weighted
