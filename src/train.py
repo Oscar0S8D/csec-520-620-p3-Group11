@@ -58,6 +58,10 @@ def main(config_path: str):
         test_prob = model.predict_proba(splits["X_te"], df_te=splits["df_te"])
         test_metrics = compute_metrics(splits["y_te"], test_prob, workload_rate=workload_rate)
 
+        test_metrics_1pct = compute_metrics(
+            splits["y_te"], test_prob, workload_rate=0.01
+        )
+
         exp_result = {
             "experiment": name,
             "model": m_type,
@@ -65,6 +69,7 @@ def main(config_path: str):
             "use_class_weights": weighted,
             "validation": val_metrics,
             "test": test_metrics,
+            "test_at_1pct_workload": test_metrics_1pct,
         }
         all_results[name] = exp_result
 
