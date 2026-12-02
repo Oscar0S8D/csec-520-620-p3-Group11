@@ -104,9 +104,30 @@ def main(config_path: str):
         os.path.join(out, "combined_roc_curves.png"),
     )
 
-    # Write combined metrics and comparison table
+    # Select the headline model using validation data, then report its test results.
+    selected_name = max(
+        all_results,
+        key=lambda name: all_results[name]["validation"]["recall_at_workload"],
+    )
+    selected_test = all_results[selected_name]["test"]
+    combined_metrics = {
+            "selected_experiment": selected_name,
+            "metric_definitions": {
+            "accuracy": "test accuracy at a 0.5 probability threshold",
+            "precision": "test precision among the top 5% reviewed",
+            "recall": "test recall among the top 5% reviewed",
+            "f1": "test F1 among the top 5% reviewed",
+            "roc_auc": "test ROC-AUC",
+        },
+        "accuracy": selected_test["accuracy_05"],
+        "precision": selected_test["precision_at_workload"],
+        "recall": selected_test["recall_at_workload"],
+        "f1": selected_test["f1_at_workload"],
+        "roc_auc": selected_test["roc_auc"],
+        "experiments": all_results,
+    }
     with open(os.path.join(out, "metrics.json"), "w") as f:
-        json.dump(all_results, f, indent=2)
+        json.dump(combined_metrics, f, indent=2)
 
     summary_df = pd.DataFrame(summary_rows)
     summary_df.to_csv(os.path.join(out, "comparison_summary.csv"), index=False)
