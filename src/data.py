@@ -63,21 +63,25 @@ def load_data(cfg: dict, feature_set: str | None = None) -> dict:
     else:
         raise ValueError(f"Unknown feature_set: {f_set}")
 
-    X_df = df[selected_cols].copy()
-    X_df = pd.get_dummies(X_df, drop_first=True, dtype=float)
-    X = X_df.values
-
-      # First 85% of fraudTrain: training; remaining 15%: validation.
-    # The later fraudTest file is reserved entirely for testing.
+# Keep the provided test file separate and split development data by time.
     train_end = int(len(train_df) * data_cfg["train_ratio"])
     val_end = len(train_df)
 
     assert (df["_split"].iloc[:val_end] == "development").all()
     assert (df["_split"].iloc[val_end:] == "test").all()
 
-    X_tr, y_tr = X[:train_end], y[:train_end]
-    X_va, y_va = X[train_end:val_end], y[train_end:val_end]
-    X_te, y_te = X[val_end:], y[val_end:]
+    raw = df[selected_cols]
+    X_tr_df = pd.get_dummies(raw.iloc[:train_end], dtype=float)
+    X_va_df = pd.get_dummies(raw.iloc[train_end:val_end], dtype=float)
+    X_te_df = pd.get_dummies(raw.iloc[val_end:], dtype=float)
+
+# Validation and test use only columns established by training.
+    X_va_df = X_va_df.reindex(columns=X_tr_df.columns, fill_value=0.0)
+    X_te_df = X_te_df.reindex(columns=X_tr_df.columns, fill_value=0.0)
+
+    X_tr, y_tr = X_tr_df.to_numpy(), y[:train_end]
+    X_va, y_va = X_va_df.to_numpy(), y[train_end:val_end]
+    X_te, y_te = X_te_df.to_numpy(), y[val_end:]
 
     scaler = StandardScaler()
     X_tr_scaled = scaler.fit_transform(X_tr).astype(np.float32)
@@ -91,7 +95,7 @@ def load_data(cfg: dict, feature_set: str | None = None) -> dict:
         "y_va": y_va,
         "X_te": X_te_scaled,
         "y_te": y_te,
-        "df_tr": X_df.iloc[:train_end],
-        "df_va": X_df.iloc[train_end:val_end],
-        "df_te": X_df.iloc[val_end:],
+        "df_tr": X_tr_df,
+        "df_va": X_va_df,
+        "df_te": X_te_df,
     }
