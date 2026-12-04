@@ -62,6 +62,10 @@ def main(config_path: str):
             splits["y_te"], test_prob, workload_rate=0.01
         )
 
+        test_metrics_3pct = compute_metrics(
+            splits["y_te"], test_prob, workload_rate=0.03
+        )
+
         exp_result = {
             "experiment": name,
             "model": m_type,
@@ -69,7 +73,7 @@ def main(config_path: str):
             "use_class_weights": weighted,
             "validation": val_metrics,
             "test": test_metrics,
-            "test_at_1pct_workload": test_metrics_1pct,
+            "test_at_1pct_workload": test_metrics_1pct, "test_at_3pct_workload": test_metrics_3pct,
         }
         all_results[name] = exp_result
 
